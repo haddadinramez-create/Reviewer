@@ -5,3 +5,14 @@ up, age-restricted or removed, the labelled reference clips behind it, and
 (later) the filter, reviewer queue and Video upload decision page that apply it.
 
 Every stage cites rule IDs from [`policy/MODERATION_POLICY.md`](policy/MODERATION_POLICY.md).
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `policy/MODERATION_POLICY.md` | Moderation Policy v1.0: rule IDs, news exception, process rules |
+| `policy/rules.json` | Machine-readable rules for later stages |
+| `policy/reference_set.json` | Lena Okafor's twelve clips mapped to rule IDs |
+| `data/labelled_clips.csv` | The twelve hand-labelled clips |
+| `data/guidelines_extract.md` | YouTube Community Guidelines enforcement extract |
+| `scripts/check_reference_set.py` | Checks the policy reproduces all twelve labels (`python3 scripts/check_reference_set.py`) |
