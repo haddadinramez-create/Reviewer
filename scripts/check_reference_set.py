@@ -65,6 +65,13 @@ def main():
         labels = {row["clip_id"]: row for row in csv.DictReader(f)}
 
     failures = 0
+    families = policy["families"]
+    for rule_id in list(policy["rules"]) + list(policy["exceptions"]):
+        family, _, number = rule_id.rpartition("-")
+        if family not in families or not (len(number) == 2 and number.isdigit()):
+            print(f"FAIL {rule_id}: not a <FAMILY>-<NN> ID in {', '.join(families)}")
+            failures += 1
+
     for clip_id, row in labels.items():
         entry = ref.get(clip_id)
         if entry is None:

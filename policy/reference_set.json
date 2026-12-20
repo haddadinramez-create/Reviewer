@@ -1,5 +1,5 @@
 {
-  "_comment": "Lena Okafor's twelve hand-labelled clips mapped to rule IDs. 'news_signs' records the NEWS-01 signs a reviewer confirmed. 'graphic_after_context' is the reviewer's judgment for EDSA-01 of whether footage still needs an 18+ gate.",
+  "_comment": "Lena Okafor's twelve hand-labelled clips mapped to rule IDs. 'news_signs' records the NEWS-01 signs a reviewer confirmed. 'graphic_after_context' is the reviewer's judgment for NEWS-02 of whether footage still needs an 18+ gate.",
   "clips": {
     "CLIP-001": {
       "rules": [
@@ -18,7 +18,7 @@
     },
     "CLIP-003": {
       "rules": [
-        "CHS-06"
+        "CSAM-ADJ-06"
       ],
       "exception": null
     },
@@ -39,7 +39,7 @@
       "rules": [
         "VIO-01"
       ],
-      "exception": "EDSA-01",
+      "exception": "NEWS-02",
       "graphic_after_context": false
     },
     "CLIP-007": {
