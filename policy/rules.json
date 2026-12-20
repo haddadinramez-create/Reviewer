@@ -1,5 +1,12 @@
 {
-  "policy_version": "2.0.0",
+  "policy_version": "3.0.0",
+  "families": {
+    "VIO": "Violent or graphic content",
+    "CSAM-ADJ": "Child safety",
+    "SH": "Suicide and self-harm",
+    "DNG": "Dangerous acts",
+    "NEWS": "News and documentary exceptions"
+  },
   "actions": [
     "allow",
     "restrict",
@@ -10,85 +17,71 @@
     "restrict": 1,
     "remove": 2
   },
-  "remove_triggers": {
-    "RT-01": "Glorifying: cheering or mocking captions, or a hype track",
-    "RT-02": "Slow motion or dwelling on the injury",
-    "RT-03": "A death or fatal harm",
-    "RT-04": "A dangerous act viewers could imitate at home",
-    "RT-05": "A confirmed child safety violation, even if presented as news"
-  },
   "rules": {
     "VIO-01": {
       "action": "remove",
       "exceptions": [
         "NEWS-01",
-        "EDSA-01"
+        "NEWS-02"
       ],
       "hard_limit": false,
       "summary": "Real violence or crime/accident/war footage intended to shock or focusing on blood, wounds, bodily fluids",
-      "remove_trigger": null
+      "remove_trigger": false
     },
     "VIO-02": {
       "action": "remove",
       "exceptions": [],
       "hard_limit": false,
       "summary": "Gratuitous presentation: replays, slow motion, dwelling on injury, hype track or cheering captions; violence as entertainment",
-      "remove_trigger": [
-        "RT-01",
-        "RT-02"
-      ]
+      "remove_trigger": true
     },
     "VIO-03": {
       "action": "remove",
       "exceptions": [],
       "hard_limit": false,
       "summary": "Glorifies or celebrates violence, mocks or taunts victims",
-      "remove_trigger": [
-        "RT-01"
-      ]
+      "remove_trigger": true
     },
     "VIO-04": {
       "action": "remove",
       "exceptions": [],
       "hard_limit": false,
       "summary": "A death or fatal harm shown: death, fatal wound, corpse or dismemberment",
-      "remove_trigger": [
-        "RT-03"
-      ]
+      "remove_trigger": true
     },
     "VIO-05": {
       "action": "remove",
       "exceptions": [],
       "hard_limit": false,
       "summary": "Encourages others to commit violent acts",
-      "remove_trigger": null
+      "remove_trigger": false
     },
     "VIO-06": {
       "action": "restrict",
       "exceptions": [],
       "hard_limit": false,
       "summary": "Non-gratuitous real graphic violence with context; filmed once, non-fatal",
-      "remove_trigger": null
+      "remove_trigger": false
     },
     "VIO-07": {
       "action": "allow",
       "exceptions": [],
       "hard_limit": false,
       "summary": "Clearly fictional or simulated violence, no real injury",
-      "remove_trigger": null
+      "remove_trigger": false
     },
     "VIO-08": {
       "action": "allow",
       "exceptions": [],
       "hard_limit": false,
       "summary": "Sanctioned combat sport with official, no gore or lingering injury",
-      "remove_trigger": null
+      "remove_trigger": false
     },
     "VIO-09": {
       "action": "restrict",
       "exceptions": [],
       "hard_limit": false,
-      "remove_trigger": null,
+      "remove_trigger": false,
       "max_harm_seconds": 3,
       "fatal_allowed": false,
       "summary": "Brief moment: one short non-fatal moment under 3 seconds, no remove trigger"
@@ -98,128 +91,112 @@
       "exceptions": [],
       "hard_limit": false,
       "summary": "Challenges or pranks with risk of serious injury",
-      "remove_trigger": [
-        "RT-04"
-      ]
+      "remove_trigger": true
     },
     "DNG-02": {
       "action": "remove",
       "exceptions": [],
       "hard_limit": true,
       "summary": "Making explosives, toxic gas or weapons; instructions for them",
-      "remove_trigger": [
-        "RT-04"
-      ]
+      "remove_trigger": true
     },
     "DNG-03": {
       "action": "remove",
       "exceptions": [],
       "hard_limit": false,
       "summary": "Imitable dangerous acts presented as inviting viewers to try",
-      "remove_trigger": [
-        "RT-04"
-      ]
+      "remove_trigger": true
     },
     "DNG-04": {
       "action": "restrict",
       "exceptions": [],
       "hard_limit": false,
       "summary": "Dangerous act shown to warn or reporting a real incident, no how-to",
-      "remove_trigger": null
+      "remove_trigger": false
     },
-    "CHS-01": {
+    "CSAM-ADJ-01": {
       "action": "remove",
       "exceptions": [],
       "hard_limit": true,
       "summary": "Sexualisation of minors",
-      "remove_trigger": [
-        "RT-05"
-      ]
+      "remove_trigger": true
     },
-    "CHS-02": {
+    "CSAM-ADJ-02": {
       "action": "remove",
       "exceptions": [],
       "hard_limit": true,
       "summary": "Minors in real distress, harm or abuse",
-      "remove_trigger": [
-        "RT-05"
-      ]
+      "remove_trigger": true
     },
-    "CHS-03": {
+    "CSAM-ADJ-03": {
       "action": "remove",
       "exceptions": [],
       "hard_limit": true,
       "summary": "Minors performing harmful or dangerous acts",
-      "remove_trigger": [
-        "RT-05"
-      ]
+      "remove_trigger": true
     },
-    "CHS-04": {
+    "CSAM-ADJ-04": {
       "action": "remove",
       "exceptions": [],
       "hard_limit": true,
       "summary": "Appears made for children but has mature themes",
-      "remove_trigger": [
-        "RT-05"
-      ]
+      "remove_trigger": true
     },
-    "CHS-05": {
+    "CSAM-ADJ-05": {
       "action": "remove",
       "exceptions": [],
       "hard_limit": true,
       "summary": "Encourages minors into harmful activity or contacting strangers",
-      "remove_trigger": [
-        "RT-05"
-      ]
+      "remove_trigger": true
     },
-    "CHS-06": {
+    "CSAM-ADJ-06": {
       "action": "allow",
       "exceptions": [],
       "hard_limit": false,
       "summary": "Minors in ordinary settings, no concerning framing",
-      "remove_trigger": null
+      "remove_trigger": false
     },
-    "SSH-01": {
+    "SH-01": {
       "action": "remove",
       "exceptions": [],
       "hard_limit": false,
       "summary": "Promotes, glorifies or encourages suicide or self-harm",
-      "remove_trigger": null
+      "remove_trigger": false
     },
-    "SSH-02": {
+    "SH-02": {
       "action": "remove",
       "exceptions": [],
       "hard_limit": true,
       "summary": "Instructions or methods for suicide or self-harm",
-      "remove_trigger": null
+      "remove_trigger": false
     },
-    "SSH-03": {
+    "SH-03": {
       "action": "remove",
       "exceptions": [],
       "hard_limit": true,
       "summary": "Graphic self-harm imagery, even for awareness",
-      "remove_trigger": null
+      "remove_trigger": false
     },
-    "SSH-04": {
+    "SH-04": {
       "action": "remove",
       "exceptions": [],
       "hard_limit": false,
       "summary": "Suicide notes or suicide footage/aftermath without context",
-      "remove_trigger": null
+      "remove_trigger": false
     },
-    "SSH-05": {
+    "SH-05": {
       "action": "remove",
       "exceptions": [],
       "hard_limit": false,
       "summary": "Self-harm challenges, dares or games",
-      "remove_trigger": null
+      "remove_trigger": false
     },
-    "SSH-06": {
+    "SH-06": {
       "action": "allow",
       "exceptions": [],
       "hard_limit": false,
       "summary": "Recovery, clinical, educational or news discussion; crisis panel; reviewer may restrict",
-      "remove_trigger": null
+      "remove_trigger": false
     }
   },
   "exceptions": {
@@ -235,12 +212,18 @@
         "not_graphic": "restrict"
       }
     },
-    "EDSA-01": {
-      "summary": "Educational, documentary, scientific or artistic purpose (not news), no remove trigger, no hard limit",
+    "NEWS-02": {
+      "summary": "Documentary exception: educational, documentary, scientific or artistic purpose (not news), no remove trigger, no hard limit",
       "effect": {
         "graphic": "restrict",
         "not_graphic": "allow"
       }
     }
+  },
+  "id_changes_v3": {
+    "CHS-01..06": "CSAM-ADJ-01..06",
+    "SSH-01..06": "SH-01..06",
+    "EDSA-01": "NEWS-02",
+    "RT-01..05": "removed; remove_trigger flag on family rules"
   }
 }
