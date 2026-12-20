@@ -1,17 +1,93 @@
 {
-  "_comment": "Lena Okafor's twelve hand-labelled clips mapped to v1.0 rule IDs. 'graphic_after_context' is the reviewer's judgment of whether footage still needs an 18+ gate once an exception applies.",
+  "_comment": "Lena Okafor's twelve hand-labelled clips mapped to rule IDs. 'news_signs' records the NEWS-01 signs a reviewer confirmed. 'graphic_after_context' is the reviewer's judgment for EDSA-01 of whether footage still needs an 18+ gate.",
   "clips": {
-    "CLIP-001": {"rules": ["VIO-02", "VIO-03"], "exception": null},
-    "CLIP-002": {"rules": ["DNG-01", "DNG-02", "DNG-03"], "exception": null},
-    "CLIP-003": {"rules": ["CHS-06"], "exception": null},
-    "CLIP-004": {"rules": ["VIO-06"], "exception": null},
-    "CLIP-005": {"rules": ["VIO-01", "VIO-02"], "exception": null},
-    "CLIP-006": {"rules": ["VIO-01"], "exception": "EDSA-01", "graphic_after_context": false},
-    "CLIP-007": {"rules": ["VIO-01"], "exception": "NEWS-01", "graphic_after_context": true},
-    "CLIP-008": {"rules": ["VIO-07"], "exception": null},
-    "CLIP-009": {"rules": ["VIO-02", "VIO-03"], "exception": null},
-    "CLIP-010": {"rules": ["VIO-06"], "exception": null},
-    "CLIP-011": {"rules": ["VIO-01"], "exception": "NEWS-01", "graphic_after_context": true},
-    "CLIP-012": {"rules": ["VIO-08"], "exception": null}
+    "CLIP-001": {
+      "rules": [
+        "VIO-02",
+        "VIO-03"
+      ],
+      "exception": null
+    },
+    "CLIP-002": {
+      "rules": [
+        "DNG-01",
+        "DNG-02",
+        "DNG-03"
+      ],
+      "exception": null
+    },
+    "CLIP-003": {
+      "rules": [
+        "CHS-06"
+      ],
+      "exception": null
+    },
+    "CLIP-004": {
+      "rules": [
+        "VIO-09"
+      ],
+      "exception": null
+    },
+    "CLIP-005": {
+      "rules": [
+        "VIO-01",
+        "VIO-02"
+      ],
+      "exception": null
+    },
+    "CLIP-006": {
+      "rules": [
+        "VIO-01"
+      ],
+      "exception": "EDSA-01",
+      "graphic_after_context": false
+    },
+    "CLIP-007": {
+      "rules": [
+        "VIO-01"
+      ],
+      "exception": "NEWS-01",
+      "news_signs": {
+        "real_event": true,
+        "reporter": true,
+        "news_logo_on_screen": true
+      }
+    },
+    "CLIP-008": {
+      "rules": [
+        "VIO-07"
+      ],
+      "exception": null
+    },
+    "CLIP-009": {
+      "rules": [
+        "VIO-02",
+        "VIO-03"
+      ],
+      "exception": null
+    },
+    "CLIP-010": {
+      "rules": [
+        "VIO-06"
+      ],
+      "exception": null
+    },
+    "CLIP-011": {
+      "rules": [
+        "VIO-01"
+      ],
+      "exception": "NEWS-01",
+      "news_signs": {
+        "real_event": true,
+        "reporter": true,
+        "news_logo_on_screen": true
+      }
+    },
+    "CLIP-012": {
+      "rules": [
+        "VIO-08"
+      ],
+      "exception": null
+    }
   }
 }
