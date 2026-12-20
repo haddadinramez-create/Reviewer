@@ -10,7 +10,7 @@ Every stage cites rule IDs from [`policy/MODERATION_POLICY.md`](policy/MODERATIO
 
 | Path | What it is |
 |---|---|
-| `policy/MODERATION_POLICY.md` | Moderation Policy v1.0: rule IDs, news exception, process rules |
+| `policy/MODERATION_POLICY.md` | Moderation policy: rule IDs, remove triggers, news exception, process rules |
 | `policy/rules.json` | Machine-readable rules for later stages |
 | `policy/reference_set.json` | Lena Okafor's twelve clips mapped to rule IDs |
 | `data/labelled_clips.csv` | The twelve hand-labelled clips |
