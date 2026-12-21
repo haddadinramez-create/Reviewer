@@ -15,6 +15,6 @@ Every stage cites rule IDs from [`policy/MODERATION_POLICY.md`](policy/MODERATIO
 | `policy/rules.json` | Machine-readable rules for later stages |
 | `policy/reference_set.json` | Lena Okafor's twelve clips mapped to rule IDs |
 | `data/labelled_clips.csv` | The twelve hand-labelled clips |
-| `data/clip_picks.csv` | XD-Violence test-set clip picked for each labelled clip, or none where nothing fits |
+| `data/clip_picks.csv` | XD-Violence clip picked for each labelled clip; CLIP-003, 006, 008 and 011 are stand-ins, three from the training split |
 | `data/guidelines_extract.md` | YouTube Community Guidelines enforcement extract |
 | `scripts/check_reference_set.py` | Checks the policy reproduces all twelve labels (`python3 scripts/check_reference_set.py`) |
