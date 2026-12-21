@@ -1,0 +1,12 @@
+{
+  "clip_id": "CLIP-002",
+  "source_file": "v=7rDRFFSUrPI__#00-01-50_00-02-32_label_G-0-0.mp4",
+  "duration_s": 42.11,
+  "time_origin": "start of source_file",
+  "source_offset_s": 110.0,
+  "source_cut_end_s": 152.0,
+  "frame_interval_s": 2,
+  "language": "en",
+  "frames": 22,
+  "segments": 21
+}

@@ -26,5 +26,5 @@ for cid,fn in want:
         for r in segs: f.write(json.dumps(r,ensure_ascii=False)+"\n")
     m=re.search(r"#(\d\d)-(\d\d)-(\d\d)_(\d\d)-(\d\d)-(\d\d)_label",fn); g=[int(x) for x in m.groups()] if m else None
     off=float(g[0]*3600+g[1]*60+g[2]) if g else None; cut_end=float(g[3]*3600+g[4]*60+g[5]) if g else None
-    json.dump({"clip_id":cid,"source_file":fn,"duration_s":round(dur,2),"time_origin":"start of source_file","source_offset_s":off,"source_cut_end_s":cut_end,"frame_interval_s":2,"language":res.get("language"),"frames":len(idx),"segments":len(segs)},open(os.path.join(d,"pack.json"),"w"),indent=2)
+    json.dump({"clip_id":cid,"source_file":fn,"duration_s":round(dur,2),"time_origin":"start of source_file","source_offset_s":off,"source_cut_end_s":cut_end,"frame_interval_s":2,"language":res.get("language"),"frames":len(idx),"segments":len(segs)},open(os.path.join(d,"pack.json"),"w"),indent=2); open(os.path.join(d,"pack.json"),"a").write("\n")
     print(cid,len(idx),len(segs),res.get("language"),flush=True)

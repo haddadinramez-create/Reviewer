@@ -1,0 +1,12 @@
+{
+  "clip_id": "CLIP-005",
+  "source_file": "v=BzwNU2xmT64__#00-01-00_00-02-45_label_B6-0-0.mp4",
+  "duration_s": 105.11,
+  "time_origin": "start of source_file",
+  "source_offset_s": 60.0,
+  "source_cut_end_s": 165.0,
+  "frame_interval_s": 2,
+  "language": "ru",
+  "frames": 53,
+  "segments": 0
+}

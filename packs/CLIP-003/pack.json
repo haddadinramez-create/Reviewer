@@ -1,0 +1,12 @@
+{
+  "clip_id": "CLIP-003",
+  "source_file": "v=lT_4Z0i2ld0__#1_label_A.mp4",
+  "duration_s": 54.75,
+  "time_origin": "start of source_file",
+  "source_offset_s": null,
+  "source_cut_end_s": null,
+  "frame_interval_s": 2,
+  "language": "en",
+  "frames": 28,
+  "segments": 10
+}

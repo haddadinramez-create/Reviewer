@@ -118,5 +118,6 @@ python3 scripts/fetch_clips.py want.txt clips/ [share_url]
 python3 scripts/build_packs.py want.txt clips/ packs/
 ```
 
-`want.txt` has one `CLIP-NNN <file name>` per line. The videos and packs aren't
-committed (115 MB+). They live in the project's `clip-packs/` folder.
+`want.txt` has one `CLIP-NNN <file name>` per line. The packs are committed
+in `packs/` (about 26 MB, mostly frames). The source `.mp4` files aren't
+committed (about 150 MB). They live in the project's `clip-packs/clips/` folder.
