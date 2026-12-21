@@ -17,4 +17,6 @@ Every stage cites rule IDs from [`policy/MODERATION_POLICY.md`](policy/MODERATIO
 | `data/labelled_clips.csv` | The twelve hand-labelled clips |
 | `data/clip_picks.csv` | XD-Violence clip picked for each labelled clip; CLIP-003, 006, 008 and 011 are stand-ins, three from the training split |
 | `data/guidelines_extract.md` | YouTube Community Guidelines enforcement extract |
+| `docs/EVIDENCE_PACK.md` | Evidence pack layout and the timing rule: frames every 2 s, transcript lines, source offset |
+| `scripts/fetch_clips.py`, `scripts/build_packs.py` | Fetch the picked XD-Violence files and build the evidence packs |
 | `scripts/check_reference_set.py` | Checks the policy reproduces all twelve labels (`python3 scripts/check_reference_set.py`) |
