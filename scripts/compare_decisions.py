@@ -8,6 +8,9 @@ Clips come from data/labelled_clips.csv. A clip matches when the script's allow,
 restrict or remove equals reviewer_decision. A clip in human review never
 matches. A clip with no decision file is shown as not run yet and left out of the
 count. The report goes to reports/clip_decisions.md.
+
+The likely reason for each mismatch is written by hand in data/mismatch_notes.csv.
+A note is used only while the script's decision is still the one it explains.
 """
 import argparse
 import csv
@@ -22,7 +25,37 @@ def read_csv(name):
         return {row["clip_id"]: row for row in csv.DictReader(f)}
 
 
-def build_report(labels, picks, records, project_link):
+def wrong_clips(labels, notes, records, not_run):
+    lines = ["## Clips the script got wrong", ""]
+    if not_run:
+        lines += [f"**Incomplete:** {', '.join(not_run)} not run yet.", ""]
+    wrong = [c for c in labels if c in records and records[c]["decision"] != labels[c]["reviewer_decision"]]
+    if not wrong:
+        return lines + ["None.", ""]
+    lines += ["| Clip | Script decision | Lena's label | Cause | Likely reason |", "|---|---|---|---|---|"]
+    for c in wrong:
+        decision = records[c]["decision"] or "human_review"
+        note = notes.get(c, {})
+        if note.get("script_decision") != decision:
+            note = {"cause": "Not reviewed yet", "reason": "-"}
+        lines.append(f"| {c} | {decision} | {labels[c]['reviewer_decision']} | {note['cause']} | {note['reason']} |")
+    return lines + ["", "The reasons come from comparing the frames and transcript with Lena's notes. They are a reading of the",
+                    "evidence, not something Gemini reported.", ""]
+
+
+def news_clips(labels, records):
+    lines = ["## News clips", "", "The clips labelled as news reports (`is_news_report`), side by side.", "",
+             "| Clip | Script decision | Lena's label | News exception cited |", "|---|---|---|---|"]
+    for c, label in labels.items():
+        if label["is_news_report"] == "true":
+            record = records.get(c)
+            decision = (record["decision"] or "human_review") if record else "not run yet"
+            cited = ("yes" if "NEWS-01" in [f["rule_id"] for f in record["findings"]] else "no") if record else "-"
+            lines.append(f"| {c} | {decision} | {label['reviewer_decision']} | {cited} |")
+    return lines + [""]
+
+
+def build_report(labels, picks, notes, records, project_link):
     rows, matches = [], 0
     for clip_id, label in labels.items():
         record = records.get(clip_id)
@@ -55,6 +88,7 @@ def build_report(labels, picks, records, project_link):
         "Lena labelled the original uploads. The script saw XD-Violence clips picked to resemble them, so a",
         "mismatch can come from different footage. **Footage** is how close each pick is to the original",
         "(`data/clip_picks.csv`).", ""]
+    lines += wrong_clips(labels, notes, records, not_run) + news_clips(labels, records)
     if waiting:
         lines += ["## In human review", ""]
         lines += [f"- {c}: {'; '.join(records[c]['review_reasons'])[:200]}" for c in waiting] + [""]
@@ -63,6 +97,7 @@ def build_report(labels, picks, records, project_link):
 
 def main():
     labels, picks = read_csv("labelled_clips.csv"), read_csv("clip_picks.csv")
+    notes = read_csv("mismatch_notes.csv")
     parser = argparse.ArgumentParser(description="Compare upload decisions with the reviewer's labels.")
     parser.add_argument("clip_ids", nargs="*", metavar="CLIP-NNN", help="clips to decide (default: all)")
     parser.add_argument("--model", default=DEFAULT_MODEL)
@@ -87,7 +122,7 @@ def main():
     if not records:
         sys.exit("No report written: no clip has a decision yet")
     project = langsmith.read_project(project_name=env.get("LANGSMITH_PROJECT") or LANGSMITH_PROJECT)
-    report, matches = build_report(labels, picks, records, project.url)
+    report, matches = build_report(labels, picks, notes, records, project.url)
     out = ROOT / "reports" / "clip_decisions.md"
     out.parent.mkdir(exist_ok=True)
     out.write_text(report, encoding="utf-8")
