@@ -17,8 +17,8 @@ on 2026-12-25.
 - **"youtube_reviewer_labelled_clips_oct_nov_2026.csv":** read as
   `data/labelled_clips.csv`, which holds Lena's 12 labels with `reviewer_decision`.
 - **Human review is not a match.** It is not allow, restrict or remove.
-- **A clip that has not been run is not counted.** The report marks it as not
-  run yet and gives the total over the clips that were.
+- **A clip Gemini has not answered is not counted.** The report marks it as no
+  answer yet and gives the total over the clips that were decided.
 - **LangSmith also needs `LANGSMITH_ENDPOINT`**, because the account is in the AWS
   US region. See [TRACING.md](TRACING.md).
 - **One model for all clips:** gemini-3.6-flash. The script's default,

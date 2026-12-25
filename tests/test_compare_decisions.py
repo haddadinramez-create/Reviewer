@@ -30,8 +30,8 @@ class Report(unittest.TestCase):
         del records["CLIP-002"]
         report, matches = cd.build_report(labels, {c: {"match": "close"} for c in labels}, notes, records, "https://x")
         self.assertEqual(matches, 1)
-        self.assertIn("**Partial: 1 of 2 clips run so far match**", report)
-        self.assertIn("| CLIP-002 | not run yet | allow | - |", report)
+        self.assertIn("**Partial: 1 of 2 clips decided so far match**", report)
+        self.assertIn("| CLIP-002 | no answer yet | allow | - |", report)
 
 
 if __name__ == "__main__":

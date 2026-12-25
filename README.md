@@ -16,7 +16,7 @@ Every stage cites rule IDs from [`policy/MODERATION_POLICY.md`](policy/MODERATIO
 | `policy/reference_set.json` | Lena Okafor's twelve clips mapped to rule IDs |
 | `data/labelled_clips.csv` | The twelve hand-labelled clips |
 | `data/clip_picks.csv` | XD-Violence clip picked for each labelled clip; CLIP-003, 006, 008 and 011 are stand-ins, three from the training split |
-| `data/mismatch_notes.csv` | Likely reason for each clip the script got wrong, written by hand for the report |
+| `data/clip_notes.csv` | Notes for the report, written by hand: why the script got a clip wrong, and what the news clips show |
 | `data/guidelines_extract.md` | YouTube Community Guidelines enforcement extract |
 | `packs/CLIP-001` … `packs/CLIP-012` | Evidence packs: frames every 2 s, timed transcript and `pack.json` per clip (source videos not committed) |
 | `docs/EVIDENCE_PACK.md` | Evidence pack layout and the timing rule: frames every 2 s, transcript lines, source offset |
