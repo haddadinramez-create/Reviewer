@@ -30,6 +30,7 @@ Every stage cites rule IDs from [`policy/MODERATION_POLICY.md`](policy/MODERATIO
 | `docs/TRACING.md` | LangSmith tracing: setup, what is sent, how to turn it off |
 | `scripts/build_upload_pack.py` | Builds the evidence pack for one uploaded clip with ffmpeg alone |
 | `upload_page.py` | The upload page: takes one clip and shows its decision ([setup](docs/UPLOAD_PAGE.md)) |
+| `docs/PAGE_PROMPT.md` | The request behind the upload page, with Ramez's sign-off notes |
 | `decisions/` | One decision file per clip, written by `scripts/decide_upload.py` |
 | `tests/` | Tests for the answer check (`python3 -m unittest discover tests`) |
 
