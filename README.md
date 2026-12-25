@@ -21,3 +21,10 @@ Every stage cites rule IDs from [`policy/MODERATION_POLICY.md`](policy/MODERATIO
 | `docs/EVIDENCE_PACK.md` | Evidence pack layout and the timing rule: frames every 2 s, transcript lines, source offset |
 | `scripts/fetch_clips.py`, `scripts/build_packs.py` | Fetch the picked XD-Violence files and build the evidence packs |
 | `scripts/check_reference_set.py` | Checks the policy reproduces all twelve labels (`python3 scripts/check_reference_set.py`) |
+| `docs/DECISION_PROMPT.md` | The request behind the upload decision script, and how it was read |
+| `scripts/decide_upload.py` | Asks Gemini for one clip's decision and checks the answer; failed answers go to human review (`python3 scripts/decide_upload.py CLIP-007`) |
+| `decisions/` | One decision file per clip, written by `scripts/decide_upload.py` |
+| `tests/` | Tests for the answer check (`python3 -m unittest discover tests`) |
+
+The decision script needs `pip install -r requirements.txt` and a `.env` file at
+the repo root holding `GEMINI_API_KEY=...`. Git ignores `.env`.
