@@ -88,7 +88,7 @@ class Page(unittest.TestCase):
     def test_restrict(self):
         text = self.text(self.show(answer("restrict", (50.4, 54.2, "VIO-06"), (60, 62, "VIO-09"))))
         for want in ["Restrict", "Age restricted", "`VIO-06`", "00:00:50 to 00:00:55", "`VIO-09`",
-                     "Non-gratuitous real graphic violence", "`passed`"]:
+                     "Non-gratuitous real graphic violence", "`validated`"]:
             self.assertIn(want, text)
 
     def test_allow_and_remove_have_no_age_marker(self):

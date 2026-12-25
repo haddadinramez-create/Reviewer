@@ -194,7 +194,7 @@ def show_result(clip_id, result):
                    if result["call_failed"] else
                    "Gemini's answer failed the check, so no automatic decision was made.")
 
-    st.markdown(f"**validation_status:** `{'passed' if decided else 'routed_to_human_review'}`")
+    st.markdown(f"**validation_status:** `{'validated' if decided else 'routed_to_human_review'}`")
     if result["trace_url"]:
         st.markdown(f"**LangSmith trace:** [open this decision]({result['trace_url']})")
     else:

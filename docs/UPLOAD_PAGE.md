@@ -39,7 +39,7 @@ takes longer, because the page downloads the speech model (466 MB) once.
 | Rule ID and harm window | Each finding. A start rounds down and an end rounds up to a whole second |
 | Rationale | The policy's text for that rule, from `policy/rules.json` |
 | Evidence | The transcript lines and up to four frames inside the harm window |
-| `validation_status` | `passed` when the script's `status` is `decided`, otherwise `routed_to_human_review` |
+| `validation_status` | `validated` when the script's `status` is `decided`, otherwise `routed_to_human_review` |
 | Transcript | How much speech was found, or that the video has no sound track |
 | LangSmith trace | A link to that decision's own trace |
 
