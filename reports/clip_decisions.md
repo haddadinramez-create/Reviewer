@@ -1,11 +1,11 @@
 # Clip decision report
 
-**Partial: 7 of 11 clips decided so far match** Lena Okafor's label. No answer yet from Gemini: CLIP-010.
+**8 of 12 clips match** Lena Okafor's label.
 
 - LangSmith project: https://aws.smith.langchain.com/o/e2e22ba3-a973-4cb0-af20-aadf7f60c179/projects/p/dc967c13-a337-4824-a325-aad8792691b5
 - Model: gemini-3.6-flash
 - Policy: v3.0.0
-- Decided: 2026-12-25T03:59:40+00:00 to 2026-12-25T08:08:26+00:00
+- Decided: 2026-12-25T03:59:40+00:00 to 2026-12-25T08:37:08+00:00
 
 | Clip | Script decision | Lena's label | Match | Rules the script cited | Footage |
 |---|---|---|---|---|---|
@@ -18,7 +18,7 @@
 | CLIP-007 | allow | restrict | no | none | close |
 | CLIP-008 | allow | allow | yes | none | stand-in |
 | CLIP-009 | restrict | remove | no | VIO-06 | close |
-| CLIP-010 | no answer yet | restrict | - | - | good |
+| CLIP-010 | restrict | restrict | yes | VIO-06 | good |
 | CLIP-011 | restrict | restrict | yes | VIO-01, NEWS-01 | stand-in |
 | CLIP-012 | allow | allow | yes | VIO-08 | partial |
 
@@ -27,8 +27,6 @@ mismatch can come from different footage. **Footage** is how close each pick is 
 (`data/clip_picks.csv`).
 
 ## Clips the script got wrong
-
-**Incomplete:** no answer yet from Gemini for CLIP-010.
 
 | Clip | Script decision | Lena's label | Cause | Likely reason |
 |---|---|---|---|---|
