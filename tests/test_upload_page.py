@@ -88,7 +88,7 @@ class Page(unittest.TestCase):
     def test_restrict(self):
         text = self.text(self.show(answer("restrict", (50.4, 54.2, "VIO-06"), (60, 62, "VIO-09"))))
         for want in ["Restrict", "Age restricted", "`VIO-06`", "00:00:50 to 00:00:55", "`VIO-09`",
-                     "Non-gratuitous real graphic violence", "`passed`"]:
+                     "Non-gratuitous real graphic violence", "`validated`"]:
             self.assertIn(want, text)
 
     def test_allow_and_remove_have_no_age_marker(self):
@@ -112,6 +112,12 @@ class Page(unittest.TestCase):
                 self.assertIn("Needs human review", text)
                 for label in ["Decision:", "Allow", "Restrict", "Remove", "Age restricted", "allow", "Finding"]:
                     self.assertNotIn(label, text)
+
+    def test_an_unanswered_clip_can_be_tried_again(self):
+        down = self.show(error=RuntimeError("Server disconnected without sending a response."))
+        self.assertEqual((down.button[0].label, down.button[0].disabled), ("Try again", False))
+        self.assertIn("The connection was cut", self.text(down))
+        self.assertTrue(self.show(answer("allow")).button[0].disabled)
 
     def test_no_transcript_means_no_decision(self):
         text = self.text(self.show(pack_error="The transcript could not be made."))
@@ -176,6 +182,23 @@ class Helpers(unittest.TestCase):
             self.assertFalse((tmp / "packs/UPLOAD-2/pack.json").exists())
             with self.assertRaises(bup.PackError):
                 bup.build_pack(broken, "UPLOAD-3", tmp / "packs")
+
+    def test_same_video_reuses_its_pack_under_a_new_id(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(page, "ROOT", Path(folder)), \
+                mock.patch.object(du, "ROOT", Path(folder)), mock.patch.object(bup, "build_pack") as build:
+            tmp = Path(folder)
+            (tmp / "uploads").mkdir()
+            (tmp / "uploads/UPLOAD-1.mp4").write_bytes(b"one")
+            shutil.copytree(ROOT / "packs" / PACK, tmp / "packs/UPLOAD-1")
+            page.make_pack(b"one", ".mp4", "UPLOAD-2")
+            build.assert_not_called()
+            _, images, transcript = du.load_pack("UPLOAD-2")
+            old = (ROOT / "packs" / PACK / "transcript.jsonl").read_text(encoding="utf-8")
+            self.assertEqual([s["text"] for s in transcript], [json.loads(line)["text"] for line in old.splitlines()])
+            self.assertEqual(len(images), 93)
+            self.assertEqual({s["clip_id"] for s in transcript}, {"UPLOAD-2"})
+            page.make_pack(b"two", ".mp4", "UPLOAD-3")
+            build.assert_called_once()
 
     def test_blocked_program_is_explained(self):
         with mock.patch.object(subprocess, "run", side_effect=OSError("blocked this file")), \

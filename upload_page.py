@@ -47,13 +47,37 @@ def missing_tools():
         return str(e)
 
 
+def earlier_pack(data):
+    """The pack folder already built from this same video, or None."""
+    for video in (ROOT / "uploads").glob("UPLOAD-*"):
+        folder = ROOT / "packs" / video.stem
+        if video.stat().st_size == len(data) and (folder / "pack.json").is_file() and video.read_bytes() == data:
+            return folder
+    return None
+
+
+def reuse_pack(earlier, clip_id):
+    """Copy a finished pack to a new clip ID, so that no saved decision is replaced."""
+    folder = ROOT / "packs" / clip_id
+    shutil.copytree(earlier / "frames", folder / "frames")
+    for name in ("frames.jsonl", "transcript.jsonl"):
+        rows = [json.loads(line) for line in (earlier / name).read_text(encoding="utf-8").splitlines()]
+        (folder / name).write_text("".join(json.dumps({**row, "clip_id": clip_id}, ensure_ascii=False) + "\n"
+                                           for row in rows), encoding="utf-8")
+    info = json.loads((earlier / "pack.json").read_text(encoding="utf-8"))
+    (folder / "pack.json").write_text(json.dumps({**info, "clip_id": clip_id}, indent=2) + "\n", encoding="utf-8")
+
+
 def make_pack(data, suffix, clip_id):
     """Save the upload under its clip ID and build its evidence pack."""
+    if earlier := earlier_pack(data):
+        reuse_pack(earlier, clip_id)
+        return
     video = ROOT / "uploads" / f"{clip_id}{suffix}"
     video.parent.mkdir(exist_ok=True)
     video.write_bytes(data)
     try:
-        return bup.build_pack(video, clip_id, ROOT / "packs")
+        bup.build_pack(video, clip_id, ROOT / "packs")
     except bup.PackError as e:
         raise PageError(str(e)) from e
 
@@ -134,6 +158,8 @@ def plain_reason(reason):
         return "The answer's decision did not match the rules it cited."
     if reason.startswith("decision:"):
         return "The answer did not give one valid decision."
+    if "Server disconnected" in reason:
+        return "The connection was cut before Gemini answered."
     return reason[:300]
 
 
@@ -163,11 +189,12 @@ def show_result(clip_id, result):
         st.subheader(f"Decision: :{COLOURS[decision]}[{decision.capitalize()}]{marker}")
     else:
         st.subheader("Needs human review")
-        st.warning("Gemini did not give an answer, so no automatic decision was made."
+        st.warning("Gemini did not give an answer, so no automatic decision was made. You can press Try again: "
+                   "the frames and transcript are kept."
                    if result["call_failed"] else
                    "Gemini's answer failed the check, so no automatic decision was made.")
 
-    st.markdown(f"**validation_status:** `{'passed' if decided else 'routed_to_human_review'}`")
+    st.markdown(f"**validation_status:** `{'validated' if decided else 'routed_to_human_review'}`")
     if result["trace_url"]:
         st.markdown(f"**LangSmith trace:** [open this decision]({result['trace_url']})")
     else:
@@ -215,7 +242,7 @@ def main():
     if done and done["file_id"] != upload.file_id:
         done = None
     answered = done is not None and not done["result"]["call_failed"]  # an unanswered clip can be tried again
-    if st.button("Get decision", type="primary", disabled=answered):
+    if st.button("Try again" if done and not answered else "Get decision", type="primary", disabled=answered):
         clip_id = f"UPLOAD-{datetime.now():%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:4]}"
         try:
             wait = "Taking frames and writing the transcript..."

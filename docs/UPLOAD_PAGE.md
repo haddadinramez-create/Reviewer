@@ -39,7 +39,7 @@ takes longer, because the page downloads the speech model (466 MB) once.
 | Rule ID and harm window | Each finding. A start rounds down and an end rounds up to a whole second |
 | Rationale | The policy's text for that rule, from `policy/rules.json` |
 | Evidence | The transcript lines and up to four frames inside the harm window |
-| `validation_status` | `passed` when the script's `status` is `decided`, otherwise `routed_to_human_review` |
+| `validation_status` | `validated` when the script's `status` is `decided`, otherwise `routed_to_human_review` |
 | Transcript | How much speech was found, or that the video has no sound track |
 | LangSmith trace | A link to that decision's own trace |
 
@@ -66,13 +66,21 @@ Leave that protection on. The page does not need torch.
 - "This ffmpeg cannot write transcripts" means ffmpeg is too old. Run
   `winget upgrade Gyan.FFmpeg`, then open a new terminal.
 
+## When Gemini does not answer
+
+- **Press Try again.** The frames and transcript are kept, also if you close the page
+  and upload the same video later. Each try uses at least one more Gemini request.
+- **"The connection was cut before Gemini answered"** at about 60 seconds each time
+  points to something between your PC and Google that closes slow connections, such as
+  a VPN or a security program's web filter. Shorter clips answer faster and may get through.
+
 ## Good to know
 
 - Each press of **Get decision** uses at least one Gemini request. The free tier
   allowed 20 a day per model on 2026-12-25.
 - The page uses `gemini-3.6-flash`, set by `MODEL` at the top of the file.
 - Clips of several minutes are slow, and Gemini may not answer for them.
-- Each upload gets its own ID, such as `UPLOAD-20261225-134248-44e2`. Its video, pack
+- Each new try gets its own ID, such as `UPLOAD-20261225-134248-44e2`. Its video, pack
   and decision stay on your PC in `uploads/`, `packs/` and `decisions/`. Git ignores them.
 
 ## Prompt record
