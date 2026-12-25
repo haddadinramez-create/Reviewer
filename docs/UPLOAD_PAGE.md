@@ -5,7 +5,7 @@ evidence pack, runs `scripts/decide_upload.py` on it and shows the result.
 
 ## Set up once (Windows PowerShell, in the Reviewer folder)
 
-1. Install ffmpeg, which takes the frames:
+1. Install ffmpeg, which takes the frames and writes the transcript:
 
    ```powershell
    winget install Gyan.FFmpeg
@@ -13,7 +13,7 @@ evidence pack, runs `scripts/decide_upload.py` on it and shows the result.
 
 2. **Close the terminal and open a new one**, so that it finds ffmpeg. If you use
    the terminal inside VS Code, close VS Code fully and open it again.
-3. Install the Python packages, including Whisper, which writes the transcript:
+3. Install the Python packages:
 
    ```powershell
    python -m pip install -r requirements.txt
@@ -29,7 +29,7 @@ python -m streamlit run upload_page.py
 ```
 
 It opens in your browser. Press Ctrl+C in the terminal to stop it. The first clip
-takes longer, because Whisper downloads its speech model (about 460 MB) once.
+takes longer, because the page downloads the speech model (466 MB) once.
 
 ## What it shows
 
@@ -40,6 +40,7 @@ takes longer, because Whisper downloads its speech model (about 460 MB) once.
 | Rationale | The policy's text for that rule, from `policy/rules.json` |
 | Evidence | The transcript lines and up to four frames inside the harm window |
 | `validation_status` | `passed` when the script's `status` is `decided`, otherwise `routed_to_human_review` |
+| Transcript | How much speech was found, or that the video has no sound track |
 | LangSmith trace | A link to that decision's own trace |
 
 - **The rationale and evidence are not Gemini's words.** The script asks Gemini only
@@ -47,6 +48,23 @@ takes longer, because Whisper downloads its speech model (about 460 MB) once.
 - **No decision label without a checked answer.** A failed check and a failed Gemini
   call both show `routed_to_human_review`. The rejected answer is not shown. It stays
   in the decision file.
+
+## The transcript
+
+The page uses the same Whisper `small` model as the 12 clip packs, but runs it with
+ffmpeg's built-in `whisper` filter. The Python Whisper package needs torch, and
+Windows can block torch ("An Application Control policy has blocked this file").
+Leave that protection on. The page does not need torch.
+
+- **No transcript, no decision.** If the transcript can't be made, the page says so
+  and nothing goes to Gemini. That is different from "no clear speech found".
+- **Doubtful lines are left out by their text**, such as `(dramatic music)`, broken
+  characters and a line repeated three times. If more than a quarter of the lines are
+  like that, the whole transcript is left out. ffmpeg gives no confidence figures, so
+  this check is weaker than the one in [EVIDENCE_PACK.md](EVIDENCE_PACK.md), and an
+  invented line can still get through.
+- "This ffmpeg cannot write transcripts" means ffmpeg is too old. Run
+  `winget upgrade Gyan.FFmpeg`, then open a new terminal.
 
 ## Good to know
 
