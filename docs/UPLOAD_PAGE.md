@@ -100,8 +100,4 @@ Restrict, Age restricted, `validated`, and two findings.
 - **Results for this clip vary.** Earlier runs from its committed pack, including the saved
   `decisions/CLIP-007.json`, said allow with no findings. Lena's label is restrict.
 
-## Prompt record
-
-As sent by Ramez on 2026-12-25:
-
-> Build a Streamlit page that takes one uploaded clip, runs my existing upload decision script on it unchanged, and shows the decision with an Age restricted marker on restrict, each finding's rule ID, harm window as HH:MM:SS, rationale and evidence, plus validation_status, the LangSmith trace link and a spinner while it runs. If validation fails, show routed_to_human_review and no decision label.
+The request behind the page is in [PAGE_PROMPT.md](PAGE_PROMPT.md).
