@@ -24,6 +24,7 @@ Every stage cites rule IDs from [`policy/MODERATION_POLICY.md`](policy/MODERATIO
 | `docs/DECISION_PROMPT.md` | The request behind the upload decision script, and how it was read |
 | `scripts/decide_upload.py` | Asks Gemini for one clip's decision and checks the answer; failed answers go to human review (`python3 scripts/decide_upload.py CLIP-007`) |
 | `scripts/compare_decisions.py` | Decides all 12 clips and compares them with Lena's labels |
+| `docs/COMPARISON_PROMPT.md` | The request behind the 12-clip comparison, and how it was read |
 | `reports/clip_decisions.md` | The clip decision report: script decision, Lena's label, match, total |
 | `docs/TRACING.md` | LangSmith tracing: setup, what is sent, how to turn it off |
 | `decisions/` | One decision file per clip, written by `scripts/decide_upload.py` |

@@ -23,6 +23,12 @@ class Report(unittest.TestCase):
         self.assertIn("| CLIP-003 | human_review | allow | no |", report)
         self.assertIn("- CLIP-003: bad answer", report)
 
+        del records["CLIP-002"]
+        report, matches = cd.build_report(labels, {c: {"match": "close"} for c in labels}, records, "https://x")
+        self.assertEqual(matches, 1)
+        self.assertIn("**Partial: 1 of 2 clips run so far match**", report)
+        self.assertIn("| CLIP-002 | not run yet | allow | - |", report)
+
 
 if __name__ == "__main__":
     unittest.main()
