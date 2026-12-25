@@ -1,0 +1,21 @@
+{
+  "clip_id": "CLIP-009",
+  "status": "decided",
+  "decision": "restrict",
+  "findings": [
+    {
+      "start_s": 8.0,
+      "end_s": 14.0,
+      "rule_id": "VIO-06"
+    }
+  ],
+  "rule_ids": [
+    "VIO-06"
+  ],
+  "exception_ids": [],
+  "duration_s": 23.21,
+  "policy_version": "3.0.0",
+  "policy_sha256": "f92dfc9d9b858fad99641792046980aca25121a4799155380e9a37947f454b4b",
+  "model": "gemini-3.6-flash",
+  "decided_at": "2026-12-25T04:06:18+00:00"
+}
