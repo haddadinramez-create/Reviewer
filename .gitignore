@@ -1,3 +1,6 @@
 __pycache__/
 .env
 .venv/
+uploads/
+packs/UPLOAD-*/
+decisions/UPLOAD-*.json
