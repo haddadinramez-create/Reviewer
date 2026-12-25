@@ -10,8 +10,13 @@ never becomes "allow".
 
 The key is read from GEMINI_API_KEY in .env at the repo root. It is never
 printed or written to a file. The result goes to decisions/<clip_id>.json.
+
+If .env also holds LANGSMITH_API_KEY, each run is traced to LangSmith: the policy
+text, frames and transcript sent, Gemini's raw answer, token counts and the
+checked result. See docs/TRACING.md. A tracing problem never changes a decision.
 """
 import argparse
+import contextlib
 import hashlib
 import itertools
 import json
@@ -207,15 +212,15 @@ def policy_for_model(markdown, clip_id):
 
 # --- Gemini ----------------------------------------------------------------
 
-def read_key():
+def read_env():
     from dotenv import dotenv_values
-    key = (dotenv_values(ROOT / ".env").get("GEMINI_API_KEY") or "").strip()
-    if not key:
+    env = {k: (v or "").strip() for k, v in dotenv_values(ROOT / ".env").items()}
+    if not env.get("GEMINI_API_KEY"):
         sys.exit("GEMINI_API_KEY is not set in .env at the repo root")
-    return key
+    return env
 
 
-def ask_gemini(key, model, policy_text, schema, info, images, transcript):
+def ask_gemini(key, model, policy_text, schema, info, images, transcript, traced=False):
     from google import genai
     from google.genai import types
 
@@ -227,15 +232,60 @@ def ask_gemini(key, model, policy_text, schema, info, images, transcript):
     for t, data in images:
         parts += [f"{t:.2f} s", types.Part.from_bytes(data=data, mime_type="image/jpeg")]
     parts.append("Give your decision and findings for this clip.")
+    # One explicit user message. Gemini reads a bare list the same way, but
+    # LangSmith's wrapper drops the text from a list that mixes text and images.
+    contents = [types.Content(role="user", parts=[
+        types.Part.from_text(text=p) if isinstance(p, str) else p for p in parts])]
 
     client = genai.Client(api_key=key, http_options=types.HttpOptions(
         timeout=300_000, retry_options=types.HttpRetryOptions(attempts=4)))
+    if traced:
+        from langsmith import wrappers
+        client = wrappers.wrap_gemini(client, chat_name="gemini")
     response = client.models.generate_content(
-        model=model, contents=parts,
+        model=model, contents=contents,
         config=types.GenerateContentConfig(system_instruction=INSTRUCTIONS,
                                            response_mime_type="application/json",
                                            response_json_schema=schema))
     return response.text
+
+
+# --- LangSmith -------------------------------------------------------------
+
+def langsmith_client(env):
+    """A LangSmith client, or None when tracing is off or cannot start."""
+    if not env.get("LANGSMITH_API_KEY") or env.get("LANGSMITH_TRACING", "true").lower() != "true":
+        return None
+
+    def warn(error):
+        print(f"LangSmith trace not saved: {type(error).__name__}", file=sys.stderr)
+
+    try:
+        from langsmith import Client
+        return Client(api_url=env.get("LANGSMITH_ENDPOINT") or "https://api.smith.langchain.com",
+                      api_key=env["LANGSMITH_API_KEY"],
+                      workspace_id=env.get("LANGSMITH_WORKSPACE_ID") or None,
+                      tracing_error_callback=warn)
+    except Exception as e:
+        warn(e)
+        return None
+
+
+@contextlib.contextmanager
+def trace_decision(client, project, inputs, metadata):
+    """Record one decision as a trace. Yields a function that takes the checked result."""
+    if client is None:
+        yield lambda result: None
+        return
+    from langsmith import trace, tracing_context
+    with tracing_context(enabled=True, client=client, project_name=project):
+        with trace("upload_decision", inputs=inputs, metadata=metadata,
+                   client=client, project_name=project) as run:
+            def finish(result):
+                run.add_tags([result["decision"] or "human_review"])
+                run.end(outputs=result)
+            yield finish
+    client.flush(timeout=60)
 
 
 def main():
@@ -249,16 +299,24 @@ def main():
     markdown = POLICY_MD.read_text(encoding="utf-8")
     policy = json.loads(RULES_JSON.read_text(encoding="utf-8"))
     info, images, transcript = load_pack(args.clip_id)
-    key = read_key()
+    env = read_env()
+    key = env["GEMINI_API_KEY"]
+    langsmith = langsmith_client(env)
 
     failed = False
-    try:
-        raw = ask_gemini(key, args.model, policy_for_model(markdown, args.clip_id),
-                         answer_schema(policy, info["duration_s"]), info, images, transcript)
-        result = judge(raw, policy, info["duration_s"])
-    except Exception as e:  # no answer must still end in human review
-        failed = True
-        result = human_review([f"Gemini call failed: {type(e).__name__}: {e}".replace(key, "[key]")])
+    with trace_decision(langsmith, env.get("LANGSMITH_PROJECT") or "reviewer",
+                        inputs={"clip_id": args.clip_id, "duration_s": info["duration_s"]},
+                        metadata={"clip_id": args.clip_id, "model": args.model,
+                                  "policy_version": policy["policy_version"]}) as finish:
+        try:
+            raw = ask_gemini(key, args.model, policy_for_model(markdown, args.clip_id),
+                             answer_schema(policy, info["duration_s"]), info, images, transcript,
+                             traced=langsmith is not None)
+            result = judge(raw, policy, info["duration_s"])
+        except Exception as e:  # no answer must still end in human review
+            failed = True
+            result = human_review([f"Gemini call failed: {type(e).__name__}: {e}".replace(key, "[key]")])
+        finish(result)
 
     record = {
         "clip_id": args.clip_id,
