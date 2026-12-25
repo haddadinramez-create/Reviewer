@@ -19,6 +19,7 @@ from streamlit.testing.v1 import AppTest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import build_upload_pack as bup  # noqa: E402
 import decide_upload as du  # noqa: E402
 import upload_page as page  # noqa: E402
 
@@ -39,7 +40,7 @@ def answer(decision, *findings):
 
 
 class Page(unittest.TestCase):
-    def show(self, raw=None, error=None, client=None):
+    def show(self, raw=None, error=None, client=None, pack_error=None):
         """Upload a clip, press the button, and return the page."""
         def ask_gemini(*args, **kwargs):
             if client:
@@ -49,11 +50,13 @@ class Page(unittest.TestCase):
                 raise error
             return raw
 
-        def build_pack(video, clip_id):
+        def make_pack(data, suffix, clip_id):
+            if pack_error:
+                raise page.PageError(pack_error)
             folder = Path(tmp) / "packs" / clip_id
             shutil.copytree(ROOT / "packs" / PACK, folder)
             info = json.loads((folder / "pack.json").read_text(encoding="utf-8"))
-            (folder / "pack.json").write_text(json.dumps({**info, "clip_id": clip_id}), encoding="utf-8")
+            (folder / "pack.json").write_text(json.dumps({**info, "clip_id": clip_id, "has_sound": True}), encoding="utf-8")
 
         @contextlib.contextmanager
         def no_trace(*args, **kwargs):
@@ -65,16 +68,17 @@ class Page(unittest.TestCase):
                 mock.patch.object(du, "langsmith_client", lambda env: client), \
                 mock.patch.object(du, "trace_decision", no_trace), \
                 mock.patch.object(du, "ask_gemini", side_effect=ask_gemini) as self.gemini, \
-                mock.patch.object(page, "missing_tools", lambda: []), \
-                mock.patch.object(page, "save_video", lambda *args: None), \
-                mock.patch.object(page, "build_pack", build_pack), \
+                mock.patch.object(page, "missing_tools", lambda: None), \
+                mock.patch.object(page, "make_pack", make_pack), \
                 contextlib.redirect_stdout(io.StringIO()):
             at = AppTest.from_string("import upload_page\nupload_page.main()", default_timeout=30).run()
             at.file_uploader[0].upload("clip.mp4", b"video", "video/mp4").run()
             at.button[0].click().run()
+            if pack_error:
+                self.assertIn(pack_error, at.error[0].value)
             at.run()  # another click anywhere must not ask Gemini again
         self.assertFalse(at.exception)
-        self.assertEqual(self.gemini.call_count, 1)
+        self.assertEqual(self.gemini.call_count, 0 if pack_error else 1)
         return at
 
     def text(self, at):
@@ -109,6 +113,11 @@ class Page(unittest.TestCase):
                 for label in ["Decision:", "Allow", "Restrict", "Remove", "Age restricted", "allow", "Finding"]:
                     self.assertNotIn(label, text)
 
+    def test_no_transcript_means_no_decision(self):
+        text = self.text(self.show(pack_error="The transcript could not be made."))
+        for shown in ["Decision", "validation_status", "no clear speech", "Needs human review"]:
+            self.assertNotIn(shown, text)
+
     def test_trace_link_is_the_decision_run(self):
         text = self.text(self.show(answer("allow"), client=FakeLangSmith()))
         self.assertIn("(https://langsmith.test/youtube-upload-decisions/r/run-1)", text)
@@ -141,18 +150,52 @@ class Helpers(unittest.TestCase):
         self.assertEqual(len(page.evidence({"start_s": 2.5, "end_s": 3}, images, transcript)[1]), 1)
 
     @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
-    def test_uploads_without_sound_or_picture(self):
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(page, "ROOT", Path(tmp)), \
-                contextlib.redirect_stderr(io.StringIO()):
-            made = Path(tmp) / "made.mp4"
-            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=duration=3:size=64x64:rate=5",
-                            str(made)], check=True)
-            video = page.save_video(made.read_bytes(), ".mp4", "UPLOAD-1")
-            kinds = page.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type", "-of", "csv=p=0",
-                              video], "")
-            self.assertEqual(kinds.split(), ["video", "audio"])
-            with self.assertRaises(page.PageError):
-                page.save_video(b"not a video", ".mp4", "UPLOAD-2")
+    def test_packs_from_uploads(self):
+        def make(name, *sources):
+            inputs = [a for s in sources for a in ("-f", "lavfi", "-i", s)]
+            subprocess.run(["ffmpeg", "-v", "error", *inputs, str(tmp / name)], check=True)
+            return tmp / name
+
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stderr(io.StringIO()):
+            tmp = Path(folder)
+            silent = make("silent.mp4", "testsrc=duration=3:size=64x64:rate=5")
+            sound = make("sound.mp4", "testsrc=duration=3:size=64x64:rate=5", "sine=duration=3")
+            broken = tmp / "broken.mp4"
+            broken.write_bytes(b"not a video")
+
+            info = bup.build_pack(silent, "UPLOAD-1", tmp / "packs")
+            self.assertEqual((info["has_sound"], info["frames"], info["segments"]), (False, 2, 0))
+            with mock.patch.object(du, "ROOT", tmp):
+                self.assertEqual([t for t, _ in du.load_pack("UPLOAD-1")[1]], [0, 2])
+
+            # Speech that could not be written down must stop the clip, not leave an empty transcript.
+            bad_model = tmp / "bad.bin"
+            bad_model.write_bytes(b"not a model")
+            with mock.patch.object(bup, "MODEL", bad_model), self.assertRaises(bup.PackError):
+                bup.build_pack(sound, "UPLOAD-2", tmp / "packs")
+            self.assertFalse((tmp / "packs/UPLOAD-2/pack.json").exists())
+            with self.assertRaises(bup.PackError):
+                bup.build_pack(broken, "UPLOAD-3", tmp / "packs")
+
+    def test_blocked_program_is_explained(self):
+        with mock.patch.object(subprocess, "run", side_effect=OSError("blocked this file")), \
+                self.assertRaisesRegex(bup.PackError, "ffmpeg could not be started: blocked this file"):
+            bup.can_transcribe()
+
+    def clean(self, *texts):
+        lines = [{"start": n * 1000, "end": n * 1000 + 900, "text": t} for n, t in enumerate(texts)]
+        return [s["text"] for s in bup.clean(lines, "UPLOAD-1", len(texts))]
+
+    def test_only_speech_is_kept(self):
+        speech = ["Police say he fled.", "\u041e\u043d \u0443\u0431\u0435\u0436\u0430\u043b", "\u4ed6\u8dd1\u4e86", "Caf\u00e9."]
+        self.assertEqual(self.clean(*speech, "[NOISE]", "(dramatic music)", "\u266a"), speech)
+        for broken in ["\u17c7 Battleground", "\u1187 Adventure", "a\ufffdrim", "no " * 60]:
+            with self.subTest(broken):
+                self.assertEqual(self.clean(*speech, broken), speech)
+        self.assertEqual(self.clean(*speech * 3, "Go.", "Go.", "Go."), speech * 3)
+
+    def test_a_transcript_that_is_mostly_broken_is_dropped_whole(self):
+        self.assertEqual(self.clean("They didn't know.", "Go.", "Go.", "Go.", "The whole night"), [])
 
 
 if __name__ == "__main__":

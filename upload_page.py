@@ -3,21 +3,17 @@
     python -m streamlit run upload_page.py
 
 The page turns the uploaded video into an evidence pack with
-scripts/build_packs.py, then calls decide_clip() in scripts/decide_upload.py.
-Both scripts are used as they are. Setup is in docs/UPLOAD_PAGE.md.
+scripts/build_upload_pack.py, then calls decide_clip() in scripts/decide_upload.py,
+which is used as it is. Setup is in docs/UPLOAD_PAGE.md.
 
 decide_clip() returns time windows and rule IDs only. The rationale shown for a
 finding is the policy's own text for that rule, and the evidence is what the
 pack holds inside the window. Neither is Gemini's wording.
 """
-import importlib.util
 import json
 import math
-import os
 import shutil
-import subprocess
 import sys
-import tempfile
 import uuid
 from datetime import datetime
 from pathlib import Path
@@ -26,6 +22,7 @@ import streamlit as st
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import build_upload_pack as bup  # noqa: E402
 import decide_upload as du  # noqa: E402
 
 MODEL = "gemini-3.6-flash"  # the script's default, gemini-3.8-flash, was overloaded on 2026-12-25
@@ -41,49 +38,24 @@ class PageError(Exception):
 # --- From video to evidence pack -------------------------------------------
 
 def missing_tools():
-    missing = [t for t in ("ffmpeg", "ffprobe") if shutil.which(t) is None]
-    if importlib.util.find_spec("whisper") is None:
-        missing.append("openai-whisper")
-    return missing
+    if missing := [t for t in ("ffmpeg", "ffprobe") if shutil.which(t) is None]:
+        return f"Not installed yet: {', '.join(missing)}."
+    try:
+        return None if bup.can_transcribe() else ("This ffmpeg cannot write transcripts. "
+                                                  "It needs the full build of version 8 or later.")
+    except bup.PackError as e:
+        return str(e)
 
 
-def run(command, problem):
-    """Run a command and return its output. PYTHONUTF8 keeps non-English speech intact on Windows."""
-    done = subprocess.run([str(c) for c in command], capture_output=True, text=True, encoding="utf-8",
-                          errors="replace", env={**os.environ, "PYTHONUTF8": "1"})
-    if done.returncode:
-        print(done.stderr, file=sys.stderr)
-        raise PageError(problem)
-    return done.stdout
-
-
-def save_video(data, suffix, clip_id):
-    """Save the upload under its clip ID and return the file the pack is built from."""
-    folder = ROOT / "uploads"
-    folder.mkdir(exist_ok=True)
-    video = folder / f"{clip_id}{suffix}"
+def make_pack(data, suffix, clip_id):
+    """Save the upload under its clip ID and build its evidence pack."""
+    video = ROOT / "uploads" / f"{clip_id}{suffix}"
+    video.parent.mkdir(exist_ok=True)
     video.write_bytes(data)
-    unreadable = "This file could not be read as a video."
-    info = json.loads(run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type:format=duration",
-                           "-of", "json", video], unreadable))
-    kinds = {s.get("codec_type") for s in info.get("streams", [])}
-    if "video" not in kinds or "duration" not in info.get("format", {}):
-        raise PageError(unreadable)
-    if "audio" in kinds:
-        return video
-    # Whisper stops on a file with no sound track, so give it a silent one.
-    silent = folder / f"{clip_id}-silent.mkv"
-    run(["ffmpeg", "-v", "error", "-y", "-i", video, "-f", "lavfi", "-i", "anullsrc=r=16000:cl=mono",
-         "-map", "0:v:0", "-map", "1:a", "-c:v", "copy", "-shortest", silent], unreadable)
-    return silent
-
-
-def build_pack(video, clip_id):
-    with tempfile.TemporaryDirectory() as tmp:
-        wanted = Path(tmp) / "wanted.txt"
-        wanted.write_text(f"{clip_id} {video.name}\n", encoding="utf-8")
-        run([sys.executable, ROOT / "scripts/build_packs.py", wanted, video.parent, ROOT / "packs"],
-            "The frames and transcript could not be made from this video. The terminal shows the details.")
+    try:
+        return bup.build_pack(video, clip_id, ROOT / "packs")
+    except bup.PackError as e:
+        raise PageError(str(e)) from e
 
 
 # --- Decision --------------------------------------------------------------
@@ -202,9 +174,14 @@ def show_result(clip_id, result):
         st.markdown("**LangSmith trace:** " + ("not available, LangSmith could not be reached"
                                                if result["traced"] else "tracing is off in `.env`"))
 
+    info, images, transcript = du.load_pack(clip_id)
+    heard = (f"{len(transcript)} lines of speech" if transcript else
+             "no clear speech found, which is not proof of silence" if info["has_sound"] else
+             "the video has no sound track")
+    st.markdown(f"**Transcript:** {heard}")
+
     if decided:
         policy = json.loads(du.RULES_JSON.read_text(encoding="utf-8"))
-        _, images, transcript = du.load_pack(clip_id)
         if not record["findings"]:
             st.write("No rule in the policy matched this clip.")
         for number, finding in enumerate(record["findings"], 1):
@@ -220,8 +197,11 @@ def main():
     st.set_page_config(page_title="Video upload decision", page_icon="🎬")
     st.title("Video upload decision")
 
-    if missing := missing_tools():
-        st.error(f"Not installed yet: {', '.join(missing)}. The steps are in docs/UPLOAD_PAGE.md.")
+    if not st.session_state.get("tools_ready"):
+        missing = missing_tools()
+        st.session_state["tools_ready"] = not missing
+    if not st.session_state["tools_ready"]:
+        st.error(f"{missing} The steps are in docs/UPLOAD_PAGE.md.")
         st.stop()
 
     upload = st.file_uploader("Choose one clip", type=VIDEO_TYPES)
@@ -238,8 +218,11 @@ def main():
     if st.button("Get decision", type="primary", disabled=answered):
         clip_id = f"UPLOAD-{datetime.now():%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:4]}"
         try:
-            with st.spinner("Taking frames and writing the transcript...", show_time=True):
-                build_pack(save_video(upload.getvalue(), Path(upload.name).suffix.lower(), clip_id), clip_id)
+            wait = "Taking frames and writing the transcript..."
+            if not bup.MODEL.exists():
+                wait += " The first time, this also downloads the speech model (466 MB)."
+            with st.spinner(wait, show_time=True):
+                make_pack(upload.getvalue(), Path(upload.name).suffix.lower(), clip_id)
             with st.spinner("Asking Gemini for a decision...", show_time=True):
                 result = decide(clip_id)
         except PageError as e:

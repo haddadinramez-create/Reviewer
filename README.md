@@ -20,7 +20,7 @@ Every stage cites rule IDs from [`policy/MODERATION_POLICY.md`](policy/MODERATIO
 | `data/guidelines_extract.md` | YouTube Community Guidelines enforcement extract |
 | `packs/CLIP-001` … `packs/CLIP-012` | Evidence packs: frames every 2 s, timed transcript and `pack.json` per clip (source videos not committed) |
 | `docs/EVIDENCE_PACK.md` | Evidence pack layout and the timing rule: frames every 2 s, transcript lines, source offset |
-| `scripts/fetch_clips.py`, `scripts/build_packs.py` | Fetch the picked XD-Violence files and build the evidence packs |
+| `scripts/fetch_clips.py`, `scripts/build_packs.py` | Fetch the picked XD-Violence files and build the evidence packs (needs `pip install openai-whisper`) |
 | `scripts/check_reference_set.py` | Checks the policy reproduces all twelve labels (`python3 scripts/check_reference_set.py`) |
 | `docs/DECISION_PROMPT.md` | The request behind the upload decision script, and how it was read |
 | `scripts/decide_upload.py` | Asks Gemini for one clip's decision and checks the answer; failed answers go to human review (`python3 scripts/decide_upload.py CLIP-007`) |
@@ -28,6 +28,7 @@ Every stage cites rule IDs from [`policy/MODERATION_POLICY.md`](policy/MODERATIO
 | `docs/COMPARISON_PROMPT.md` | The request behind the 12-clip comparison, and how it was read |
 | `reports/clip_decisions.md` | The clip decision report: script decision, Lena's label, match, total |
 | `docs/TRACING.md` | LangSmith tracing: setup, what is sent, how to turn it off |
+| `scripts/build_upload_pack.py` | Builds the evidence pack for one uploaded clip with ffmpeg alone |
 | `upload_page.py` | The upload page: takes one clip and shows its decision ([setup](docs/UPLOAD_PAGE.md)) |
 | `decisions/` | One decision file per clip, written by `scripts/decide_upload.py` |
 | `tests/` | Tests for the answer check (`python3 -m unittest discover tests`) |

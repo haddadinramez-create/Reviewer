@@ -1,6 +1,5 @@
 google-genai>=3.12
 langsmith>=0.18
-openai-whisper>=20250625
 pydantic>=2.13
 python-dotenv>=1.2
 streamlit>=1.69
