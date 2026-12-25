@@ -83,6 +83,23 @@ Leave that protection on. The page does not need torch.
 - Each new try gets its own ID, such as `UPLOAD-20261225-134248-44e2`. Its video, pack
   and decision stay on your PC in `uploads/`, `packs/` and `decisions/`. Git ignores them.
 
+## Example: the news report clip
+
+[The page after deciding CLIP-007's video](screenshots/news-report-restrict.png):
+Restrict, Age restricted, `validated`, and two findings.
+
+| Finding | Harm window |
+|---|---|
+| `VIO-01` | 00:00:00 to 00:01:54 |
+| `NEWS-01` | 00:00:00 to 00:03:05 |
+
+- **The result is real.** Ramez's PC got it from Gemini on 2026-12-25 at 14:31 UTC, as
+  `UPLOAD-20261225-182916-7e18`.
+- **The picture was taken later.** Gemini's daily limit was used up, so the page showed that
+  saved record again, without a new call. The result was not edited.
+- **Results for this clip vary.** Earlier runs from its committed pack, including the saved
+  `decisions/CLIP-007.json`, said allow with no findings. Lena's label is restrict.
+
 ## Prompt record
 
 As sent by Ramez on 2026-12-25:
