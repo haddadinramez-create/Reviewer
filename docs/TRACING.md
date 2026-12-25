@@ -7,11 +7,17 @@ sent, what it answered and what the check made of it.
 ## Set up (Windows PowerShell)
 
 1. In LangSmith, create a key under Settings > API Keys.
-2. Add it to `.env` at the repo root, next to `GEMINI_API_KEY`:
+2. Add these to `.env` at the repo root, next to `GEMINI_API_KEY`:
 
    ```
    LANGSMITH_API_KEY=...
+   LANGSMITH_TRACING=true
+   LANGSMITH_ENDPOINT=https://aws.api.smith.langchain.com
    ```
+
+   The endpoint must be the region the account is in. This project's account is in
+   AWS US. A key sent to another region gets `403 Forbidden`. The
+   [regions page](https://docs.langchain.com/langsmith/cloud-regions) lists them all.
 
 3. Install and run:
 
@@ -21,16 +27,14 @@ sent, what it answered and what the check made of it.
    .venv\Scripts\python scripts/decide_upload.py CLIP-007
    ```
 
-The trace appears in the LangSmith project `reviewer`. Without the key the script
-runs as before, with no tracing.
+The trace appears in the LangSmith project `youtube-upload-decisions`. Without
+the key, or without `LANGSMITH_TRACING=true`, the script runs with no tracing.
 
 ## Optional settings in `.env`
 
 | Setting | Use |
 |---|---|
-| `LANGSMITH_PROJECT` | Another project name (default `reviewer`) |
-| `LANGSMITH_TRACING=false` | Turn tracing off and keep the key |
-| `LANGSMITH_ENDPOINT` | The API address of your region, if your account is not in the default US one |
+| `LANGSMITH_PROJECT` | Another project name (default `youtube-upload-decisions`) |
 | `LANGSMITH_WORKSPACE_ID` | Needed only if the key covers several workspaces |
 
 These are read from `.env` only, not from the system environment.

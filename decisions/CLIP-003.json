@@ -1,0 +1,13 @@
+{
+  "clip_id": "CLIP-003",
+  "status": "decided",
+  "decision": "allow",
+  "findings": [],
+  "rule_ids": [],
+  "exception_ids": [],
+  "duration_s": 54.75,
+  "policy_version": "3.0.0",
+  "policy_sha256": "f92dfc9d9b858fad99641792046980aca25121a4799155380e9a37947f454b4b",
+  "model": "gemini-3.6-flash",
+  "decided_at": "2026-12-25T04:00:39+00:00"
+}

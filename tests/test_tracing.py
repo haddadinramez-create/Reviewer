@@ -66,6 +66,7 @@ class Tracing(unittest.TestCase):
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
         env = {"GEMINI_API_KEY": "gemini-secret", "LANGSMITH_API_KEY": "langsmith-secret",
+               "LANGSMITH_TRACING": "true",
                "LANGSMITH_ENDPOINT": f"http://127.0.0.1:{server.server_port}", **settings}
 
         def gemini(self, *, model, contents, config):
@@ -90,7 +91,7 @@ class Tracing(unittest.TestCase):
         code, saved, sent, _ = self.run_script()
         self.assertEqual((code, saved["decision"]), (0, "restrict"))
         for text in ["upload_decision", "CLIP-004", "MODERATION POLICY", "Frames, each after its time",
-                     "data:image/jpeg;base64,", "You are the upload decision step", "VIO-06", "reviewer"]:
+                     "data:image/jpeg;base64,", "You are the upload decision step", "VIO-06", "youtube-upload-decisions"]:
             self.assertIn(text, sent)
         self.assertEqual(sent.count("data:image/jpeg;base64,"), saved_frames("CLIP-004"))
         self.assertNotIn("gemini-secret", sent)
@@ -110,7 +111,7 @@ class Tracing(unittest.TestCase):
                 self.assertIn("LangSmith trace not saved", err)
 
     def test_off_without_a_key_or_when_switched_off(self):
-        for settings in ({"LANGSMITH_API_KEY": ""}, {"LANGSMITH_TRACING": "false"}):
+        for settings in ({"LANGSMITH_API_KEY": ""}, {"LANGSMITH_TRACING": "false"}, {"LANGSMITH_TRACING": ""}):
             with self.subTest(settings):
                 code, saved, sent, _ = self.run_script(**settings)
                 self.assertEqual((code, saved["decision"], sent), (0, "restrict", ""))

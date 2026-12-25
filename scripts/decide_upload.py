@@ -11,7 +11,7 @@ never becomes "allow".
 The key is read from GEMINI_API_KEY in .env at the repo root. It is never
 printed or written to a file. The result goes to decisions/<clip_id>.json.
 
-If .env also holds LANGSMITH_API_KEY, each run is traced to LangSmith: the policy
+If .env also holds LANGSMITH_API_KEY and LANGSMITH_TRACING=true, each run is traced to LangSmith: the policy
 text, frames and transcript sent, Gemini's raw answer, token counts and the
 checked result. See docs/TRACING.md. A tracing problem never changes a decision.
 """
@@ -33,6 +33,7 @@ ROOT = Path(__file__).resolve().parent.parent
 POLICY_MD = ROOT / "policy/MODERATION_POLICY.md"
 RULES_JSON = ROOT / "policy/rules.json"
 DEFAULT_MODEL = "gemini-3.8-flash"
+LANGSMITH_PROJECT = "youtube-upload-decisions"
 
 INSTRUCTIONS = """You are the upload decision step of a video moderation system.
 Judge one clip against the moderation policy you are given, using only its frames and transcript.
@@ -254,7 +255,7 @@ def ask_gemini(key, model, policy_text, schema, info, images, transcript, traced
 
 def langsmith_client(env):
     """A LangSmith client, or None when tracing is off or cannot start."""
-    if not env.get("LANGSMITH_API_KEY") or env.get("LANGSMITH_TRACING", "true").lower() != "true":
+    if not env.get("LANGSMITH_API_KEY") or env.get("LANGSMITH_TRACING", "").lower() != "true":
         return None
 
     def warn(error):
@@ -288,28 +289,20 @@ def trace_decision(client, project, inputs, metadata):
     client.flush(timeout=60)
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Make an upload decision for one clip with Gemini.")
-    parser.add_argument("clip_id", nargs="?", default="CLIP-007")
-    parser.add_argument("--model", default=DEFAULT_MODEL)
-    args = parser.parse_args()
-    if not re.fullmatch(r"CLIP-\d{3}", args.clip_id):
-        parser.error("clip_id must look like CLIP-007")
-
+def decide_clip(clip_id, model, env, langsmith=None):
+    """Decide one clip and save decisions/<clip_id>.json. Returns (record, whether Gemini failed)."""
     markdown = POLICY_MD.read_text(encoding="utf-8")
     policy = json.loads(RULES_JSON.read_text(encoding="utf-8"))
-    info, images, transcript = load_pack(args.clip_id)
-    env = read_env()
+    info, images, transcript = load_pack(clip_id)
     key = env["GEMINI_API_KEY"]
-    langsmith = langsmith_client(env)
 
     failed = False
-    with trace_decision(langsmith, env.get("LANGSMITH_PROJECT") or "reviewer",
-                        inputs={"clip_id": args.clip_id, "duration_s": info["duration_s"]},
-                        metadata={"clip_id": args.clip_id, "model": args.model,
+    with trace_decision(langsmith, env.get("LANGSMITH_PROJECT") or LANGSMITH_PROJECT,
+                        inputs={"clip_id": clip_id, "duration_s": info["duration_s"]},
+                        metadata={"clip_id": clip_id, "model": model,
                                   "policy_version": policy["policy_version"]}) as finish:
         try:
-            raw = ask_gemini(key, args.model, policy_for_model(markdown, args.clip_id),
+            raw = ask_gemini(key, model, policy_for_model(markdown, clip_id),
                              answer_schema(policy, info["duration_s"]), info, images, transcript,
                              traced=langsmith is not None)
             result = judge(raw, policy, info["duration_s"])
@@ -319,22 +312,35 @@ def main():
         finish(result)
 
     record = {
-        "clip_id": args.clip_id,
+        "clip_id": clip_id,
         **result,
         "duration_s": info["duration_s"],
         "policy_version": policy["policy_version"],
         "policy_sha256": hashlib.sha256(markdown.encode()).hexdigest(),
-        "model": args.model,
+        "model": model,
         "decided_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
-    out = ROOT / "decisions" / f"{args.clip_id}.json"
+    out = ROOT / "decisions" / f"{clip_id}.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"{args.clip_id}: {result['decision'] or 'human_review'} -> {out.relative_to(ROOT)}")
+    print(f"{clip_id}: {result['decision'] or 'human_review'} -> {out.relative_to(ROOT)}", flush=True)
     for f in result["findings"]:
         print(f"  {f['start_s']:.2f}-{f['end_s']:.2f} s  {f['rule_id']}")
     for reason in result.get("review_reasons", []):
         print(f"  {reason}")
+    return record, failed
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Make an upload decision for one clip with Gemini.")
+    parser.add_argument("clip_id", nargs="?", default="CLIP-007")
+    parser.add_argument("--model", default=DEFAULT_MODEL)
+    args = parser.parse_args()
+    if not re.fullmatch(r"CLIP-\d{3}", args.clip_id):
+        parser.error("clip_id must look like CLIP-007")
+
+    env = read_env()
+    _, failed = decide_clip(args.clip_id, args.model, env, langsmith_client(env))
     return 1 if failed else 0
 
 
