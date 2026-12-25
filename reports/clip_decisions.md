@@ -25,3 +25,26 @@
 Lena labelled the original uploads. The script saw XD-Violence clips picked to resemble them, so a
 mismatch can come from different footage. **Footage** is how close each pick is to the original
 (`data/clip_picks.csv`).
+
+## Clips the script got wrong
+
+**Incomplete:** CLIP-010, CLIP-011, CLIP-012 not run yet.
+
+| Clip | Script decision | Lena's label | Cause | Likely reason |
+|---|---|---|---|---|
+| CLIP-001 | restrict | remove | Different footage | Lena saw a compilation of repeated stomps with cheering captions, which are remove triggers (VIO-02, VIO-03). The script saw one fixed security camera filming one restaurant fight, with no captions and no replays, so it chose VIO-06. |
+| CLIP-006 | restrict | allow | Different footage, and a policy gap | Lena saw a burns surgery documentary. The script saw a HISTORY film of the 1968 Chicago riots. It cited VIO-06, and the policy lets the documentary exception (NEWS-02) lower only VIO-01 and VIO-04. So documentary footage judged as VIO-06 can never be allowed. |
+| CLIP-007 | allow | restrict | Milder footage | Lena saw a protest clash inside a bulletin, which the policy maps to graphic violence (VIO-01). The script saw a KPIX report with a reporter and logo on screen, but the frames show shouting and shoving, and the reporter says no one was seriously hurt. It cited no violence rule, so the news exception never came into play. |
+| CLIP-009 | restrict | remove | Different footage | Lena saw a doorbell video with captions mocking the victim, which is a remove trigger (VIO-03). The script saw a short street video of a kicking attack that opens with a graphic content warning and has no mocking captions, so it chose VIO-06. |
+
+The reasons come from comparing the frames and transcript with Lena's notes. They are a reading of the
+evidence, not something Gemini reported.
+
+## News clips
+
+The clips labelled as news reports (`is_news_report`), side by side.
+
+| Clip | Script decision | Lena's label | News exception cited |
+|---|---|---|---|
+| CLIP-007 | allow | restrict | no |
+| CLIP-011 | not run yet | restrict | - |
