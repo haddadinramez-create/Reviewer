@@ -28,6 +28,7 @@ Every stage cites rule IDs from [`policy/MODERATION_POLICY.md`](policy/MODERATIO
 | `docs/COMPARISON_PROMPT.md` | The request behind the 12-clip comparison, and how it was read |
 | `reports/clip_decisions.md` | The clip decision report: script decision, Lena's label, match, total |
 | `docs/TRACING.md` | LangSmith tracing: setup, what is sent, how to turn it off |
+| `upload_page.py` | The upload page: takes one clip and shows its decision ([setup](docs/UPLOAD_PAGE.md)) |
 | `decisions/` | One decision file per clip, written by `scripts/decide_upload.py` |
 | `tests/` | Tests for the answer check (`python3 -m unittest discover tests`) |
 
