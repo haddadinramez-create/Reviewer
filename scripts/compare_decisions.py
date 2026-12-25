@@ -6,10 +6,10 @@
 
 Clips come from data/labelled_clips.csv. A clip matches when the script's allow,
 restrict or remove equals reviewer_decision. A clip in human review never
-matches. A clip with no decision file is shown as not run yet and left out of the
+matches. A clip with no decision file is shown as no answer yet and left out of the
 count. The report goes to reports/clip_decisions.md.
 
-The likely reason for each mismatch is written by hand in data/mismatch_notes.csv.
+The likely reason for each mismatch, and the notes on news clips, are written by hand in data/clip_notes.csv.
 A note is used only while the script's decision is still the one it explains.
 """
 import argparse
@@ -25,10 +25,10 @@ def read_csv(name):
         return {row["clip_id"]: row for row in csv.DictReader(f)}
 
 
-def wrong_clips(labels, notes, records, not_run):
+def wrong_clips(labels, notes, records, unanswered):
     lines = ["## Clips the script got wrong", ""]
-    if not_run:
-        lines += [f"**Incomplete:** {', '.join(not_run)} not run yet.", ""]
+    if unanswered:
+        lines += [f"**Incomplete:** no answer yet from Gemini for {', '.join(unanswered)}.", ""]
     wrong = [c for c in labels if c in records and records[c]["decision"] != labels[c]["reviewer_decision"]]
     if not wrong:
         return lines + ["None.", ""]
@@ -43,15 +43,17 @@ def wrong_clips(labels, notes, records, not_run):
                     "evidence, not something Gemini reported.", ""]
 
 
-def news_clips(labels, records):
+def news_clips(labels, notes, records):
     lines = ["## News clips", "", "The clips labelled as news reports (`is_news_report`), side by side.", "",
-             "| Clip | Script decision | Lena's label | News exception cited |", "|---|---|---|---|"]
+             "| Clip | Script decision | Lena's label | News exception cited | Note |", "|---|---|---|---|---|"]
     for c, label in labels.items():
         if label["is_news_report"] == "true":
             record = records.get(c)
-            decision = (record["decision"] or "human_review") if record else "not run yet"
+            decision = (record["decision"] or "human_review") if record else "no answer yet"
             cited = ("yes" if "NEWS-01" in [f["rule_id"] for f in record["findings"]] else "no") if record else "-"
-            lines.append(f"| {c} | {decision} | {label['reviewer_decision']} | {cited} |")
+            note = notes.get(c, {})
+            reason = note["reason"] if note.get("script_decision") == decision else "-"
+            lines.append(f"| {c} | {decision} | {label['reviewer_decision']} | {cited} | {reason} |")
     return lines + [""]
 
 
@@ -60,7 +62,7 @@ def build_report(labels, picks, notes, records, project_link):
     for clip_id, label in labels.items():
         record = records.get(clip_id)
         if record is None:
-            rows.append(f"| {clip_id} | not run yet | {label['reviewer_decision']} | - | - "
+            rows.append(f"| {clip_id} | no answer yet | {label['reviewer_decision']} | - | - "
                         f"| {picks[clip_id]['match']} |")
             continue
         match = record["decision"] == label["reviewer_decision"]
@@ -69,12 +71,12 @@ def build_report(labels, picks, notes, records, project_link):
         rows.append(f"| {clip_id} | {record['decision'] or 'human_review'} | {label['reviewer_decision']} "
                     f"| {'yes' if match else 'no'} | {rules} | {picks[clip_id]['match']} |")
     done = [c for c in labels if c in records]
-    not_run = [c for c in labels if c not in records]
+    unanswered = [c for c in labels if c not in records]
     waiting = [c for c in done if records[c]["status"] == "human_review"]
     count = f"**{matches} of {len(done)} clips match** Lena Okafor's label."
-    if not_run:
-        count = (f"**Partial: {matches} of {len(done)} clips run so far match** Lena Okafor's label. "
-                 f"Not run yet: {', '.join(not_run)}.")
+    if unanswered:
+        count = (f"**Partial: {matches} of {len(done)} clips decided so far match** Lena Okafor's label. "
+                 f"No answer yet from Gemini: {', '.join(unanswered)}.")
     lines = [
         "# Clip decision report", "",
         count, "",
@@ -88,7 +90,7 @@ def build_report(labels, picks, notes, records, project_link):
         "Lena labelled the original uploads. The script saw XD-Violence clips picked to resemble them, so a",
         "mismatch can come from different footage. **Footage** is how close each pick is to the original",
         "(`data/clip_picks.csv`).", ""]
-    lines += wrong_clips(labels, notes, records, not_run) + news_clips(labels, records)
+    lines += wrong_clips(labels, notes, records, unanswered) + news_clips(labels, notes, records)
     if waiting:
         lines += ["## In human review", ""]
         lines += [f"- {c}: {'; '.join(records[c]['review_reasons'])[:200]}" for c in waiting] + [""]
@@ -97,7 +99,7 @@ def build_report(labels, picks, notes, records, project_link):
 
 def main():
     labels, picks = read_csv("labelled_clips.csv"), read_csv("clip_picks.csv")
-    notes = read_csv("mismatch_notes.csv")
+    notes = read_csv("clip_notes.csv")
     parser = argparse.ArgumentParser(description="Compare upload decisions with the reviewer's labels.")
     parser.add_argument("clip_ids", nargs="*", metavar="CLIP-NNN", help="clips to decide (default: all)")
     parser.add_argument("--model", default=DEFAULT_MODEL)
