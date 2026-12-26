@@ -74,8 +74,6 @@ class Page(unittest.TestCase):
             at = AppTest.from_string("import upload_page\nupload_page.main()", default_timeout=30).run()
             at.file_uploader[0].upload("clip.mp4", b"video", "video/mp4").run()
             at.button[0].click().run()
-            if pack_error:
-                self.assertIn(pack_error, at.error[0].value)
             at.run()  # another click anywhere must not ask Gemini again
         self.assertFalse(at.exception)
         self.assertEqual(self.gemini.call_count, 0 if pack_error else 1)
@@ -119,10 +117,25 @@ class Page(unittest.TestCase):
         self.assertIn("The connection was cut", self.text(down))
         self.assertTrue(self.show(answer("allow")).button[0].disabled)
 
-    def test_no_transcript_means_no_decision(self):
-        text = self.text(self.show(pack_error="The transcript could not be made."))
-        for shown in ["Decision", "validation_status", "no clear speech", "Needs human review"]:
+    def test_no_transcript_goes_to_human_review(self):
+        at = self.show(pack_error="The transcript could not be made.")
+        text = self.text(at)
+        for want in ["`routed_to_human_review`", "Needs human review", "The transcript could not be made."]:
+            self.assertIn(want, text)
+        for shown in ["Decision:", "`validated`", "Age restricted", "no clear speech", "Finding"]:
             self.assertNotIn(shown, text)
+        self.assertEqual((at.button[0].label, at.button[0].disabled), ("Try again", False))
+
+    def test_nothing_from_a_rejected_answer_is_shown(self):
+        for raw, hidden in [(answer("restrict", (1, 4, "VIO-99")), "VIO-99"),
+                            (answer("restrict", (1, 77, "VIO-09")), "VIO-09"),
+                            (answer("restrict", (180, 987, "VIO-06")), "987"),
+                            (answer("remove", (1, 4, "VIO-02"), (1, 4, "NEWS-01")), "removal")]:
+            with self.subTest(hidden):
+                text = self.text(self.show(raw))
+                self.assertIn("`routed_to_human_review`", text)
+                self.assertNotIn(hidden, text)
+                self.assertNotIn("No rule in the policy matched", text)
 
     def test_trace_link_is_the_decision_run(self):
         text = self.text(self.show(answer("allow"), client=FakeLangSmith()))

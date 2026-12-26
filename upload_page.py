@@ -153,14 +153,20 @@ def evidence(finding, images, transcript):
 
 
 def plain_reason(reason):
-    """A failed check in words that do not repeat the rejected decision."""
-    if "does not follow from" in reason:
+    """A failed check in plain words. Nothing from the rejected answer is repeated."""
+    if "Server disconnected" in reason:
+        return "The connection was cut before Gemini answered."
+    if reason.startswith("Gemini call failed"):  # there was no answer, so nothing to hide
+        return reason[:300]
+    if "does not follow from" in reason or "PROC-05" in reason:
         return "The answer's decision did not match the rules it cited."
     if reason.startswith("decision:"):
         return "The answer did not give one valid decision."
-    if "Server disconnected" in reason:
-        return "The connection was cut before Gemini answered."
-    return reason[:300]
+    if "is not one rule ID" in reason:
+        return "The answer cited a rule that is not in the policy."
+    if "end_s" in reason or "needs a window under" in reason:
+        return "The answer gave a harm window that is not valid for this clip or rule."
+    return "The answer was not in the required format."
 
 
 def show_finding(number, finding, policy, images, transcript):
@@ -178,6 +184,17 @@ def show_finding(number, finding, policy, images, transcript):
         if seen:
             for column, (t, image) in zip(st.columns(MAX_FRAMES), seen):
                 column.image(image, caption=clock(t))
+
+
+def show_no_result(clip_id, reason):
+    """The pack or the script stopped before Gemini was asked, for example without a transcript."""
+    st.subheader("Needs human review")
+    st.warning("Gemini was not asked, so no automatic decision was made. You can press Try again.")
+    st.markdown("**validation_status:** `routed_to_human_review`")
+    st.markdown("**LangSmith trace:** none, because Gemini was not asked")
+    st.markdown("**Why it needs a person**")
+    st.text(f"• {reason}")
+    st.caption(clip_id)
 
 
 def show_result(clip_id, result):
@@ -241,7 +258,8 @@ def main():
     done = st.session_state.get("done")
     if done and done["file_id"] != upload.file_id:
         done = None
-    answered = done is not None and not done["result"]["call_failed"]  # an unanswered clip can be tried again
+    # A clip that Gemini did not answer, or was not asked about, can be tried again.
+    answered = done is not None and "error" not in done and not done["result"]["call_failed"]
     if st.button("Try again" if done and not answered else "Get decision", type="primary", disabled=answered):
         clip_id = f"UPLOAD-{datetime.now():%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:4]}"
         try:
@@ -253,11 +271,14 @@ def main():
             with st.spinner("Asking Gemini for a decision...", show_time=True):
                 result = decide(clip_id)
         except PageError as e:
-            st.error(f"No decision was made. {e}")
-            return
-        st.session_state["done"] = {"file_id": upload.file_id, "clip_id": clip_id, "result": result}
+            outcome = {"error": str(e)}
+        else:
+            outcome = {"result": result}
+        st.session_state["done"] = {"file_id": upload.file_id, "clip_id": clip_id, **outcome}
         st.rerun()
-    if done:
+    if done and "error" in done:
+        show_no_result(done["clip_id"], done["error"])
+    elif done:
         show_result(done["clip_id"], done["result"])
 
 

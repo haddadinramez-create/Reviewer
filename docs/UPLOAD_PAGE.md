@@ -46,8 +46,8 @@ takes longer, because the page downloads the speech model (466 MB) once.
 - **The rationale and evidence are not Gemini's words.** The script asks Gemini only
   for a decision, seconds and rule IDs.
 - **No decision label without a checked answer.** A failed check and a failed Gemini
-  call both show `routed_to_human_review`. The rejected answer is not shown. It stays
-  in the decision file.
+  call both show `routed_to_human_review`. Nothing from the rejected answer is
+  shown, and the reasons don't quote it. It stays in the decision file.
 
 ## The transcript
 
@@ -56,8 +56,8 @@ ffmpeg's built-in `whisper` filter. The Python Whisper package needs torch, and
 Windows can block torch ("An Application Control policy has blocked this file").
 Leave that protection on. The page does not need torch.
 
-- **No transcript, no decision.** If the transcript can't be made, the page says so
-  and nothing goes to Gemini. That is different from "no clear speech found".
+- **No transcript, no decision.** If the transcript can't be made, the page shows
+  `routed_to_human_review` with the reason, and nothing goes to Gemini. That is different from "no clear speech found".
 - **Doubtful lines are left out by their text**, such as `(dramatic music)`, broken
   characters and a line repeated three times. If more than a quarter of the lines are
   like that, the whole transcript is left out. ffmpeg gives no confidence figures, so
